@@ -15,7 +15,7 @@ async function load(){
   try{
     const d=new DOMParser().parseFromString(await get(),"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
     const t=+m.dataset.ts;if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
-      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";}
+      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";a.querySelectorAll(".sc").forEach(e=>e.scrollLeft=e.scrollWidth);}
   }catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
   late();
 }
