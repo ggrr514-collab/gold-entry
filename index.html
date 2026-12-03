@@ -1,0 +1,26 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金 エントリーポイント</title><meta name="robots" content="noindex">
+<style id="st">body{margin:0;font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif;background:#101215;color:#e8eaed}#msg{padding:14px}</style>
+<style>#late{display:none;background:#b42318;color:#fff;padding:10px 14px;font-weight:600;position:sticky;top:0;z-index:9}</style></head>
+<body><div id="late"></div><div id="msg">読み込み中…</div><div id="app"></div>
+<script>
+const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
+const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
+let ts=0;
+async function get(){
+  try{const r=await fetch(API,{headers:{Accept:"application/vnd.github.raw+json"}});if(r.ok)return await r.text();}catch(e){}
+  const r=await fetch(RAW+"?t="+Math.floor(Date.now()/60000));if(!r.ok)throw new Error(r.status);return await r.text();
+}
+async function load(){
+  try{
+    const d=new DOMParser().parseFromString(await get(),"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
+    const t=+m.dataset.ts;if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
+      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";}
+  }catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
+  late();
+}
+function late(){const el=document.getElementById("late");if(!ts)return;const min=Math.floor((Date.now()/1000-ts)/60);
+  el.style.display=min>=5?"block":"none";el.textContent="データが "+min+" 分前のままです（Macか MT5 が止まっている可能性）";}
+load();setInterval(load,60000);setInterval(late,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
+</script></body></html>
