@@ -4,6 +4,15 @@
 <style>#late{display:none;background:#b42318;color:#fff;padding:10px 14px;font-weight:600;position:sticky;top:0;z-index:9}</style></head>
 <body><div id="late"></div><div id="msg">読み込み中…</div><div id="app"></div>
 <script>
+let liveP=0;
+function liveApply(){const px=document.getElementById("px");if(!px)return;const bid=+px.dataset.bid,lv=document.getElementById("lv");
+  const ok=liveP>0&&Math.abs(liveP-bid)<15,p=ok?liveP:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+  px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値は約10秒ごとに更新（別の配信元。MT5の値は "+F(bid,2)+"）":"今の値はMT5の値（1分ごと）";
+  document.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
+  document.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});}
+async function livePoll(){if(document.hidden)return;try{const r=await fetch("https://api.gold-api.com/price/XAU",{cache:"no-store"});const j=await r.json();
+  liveP=(Date.now()-Date.parse(j.updatedAt)<120000)?+j.price:0;}catch(e){liveP=0;}liveApply();}
+function liveStart(){livePoll();setInterval(livePoll,10000);}
 const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
 const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
 let ts=0;
@@ -15,12 +24,12 @@ async function load(){
   try{
     const d=new DOMParser().parseFromString(await get(),"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
     const t=+m.dataset.ts;if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
-      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";a.querySelectorAll(".sc").forEach(e=>e.scrollLeft=e.scrollWidth);}
+      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";a.querySelectorAll(".sc").forEach(e=>e.scrollLeft=e.scrollWidth);liveApply();}
   }catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
   late();
 }
 function late(){const el=document.getElementById("late");if(!ts)return;const min=Math.floor((Date.now()/1000-ts)/60);
   el.style.display=min>=5?"block":"none";el.textContent="データが "+min+" 分前のままです（Macか MT5 が止まっている可能性）";}
-load();setInterval(load,60000);setInterval(late,15000);
+load();setInterval(load,60000);liveStart();setInterval(late,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 </script></body></html>
