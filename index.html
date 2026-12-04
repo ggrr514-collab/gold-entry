@@ -7,7 +7,7 @@
 let liveP=0;
 function liveApply(){const px=document.getElementById("px");if(!px)return;const bid=+px.dataset.bid,lv=document.getElementById("lv");
   const ok=liveP>0&&Math.abs(liveP-bid)<15,p=ok?liveP:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
-  px.textContent=F(p,2);if(lv)lv.textContent="";
+  px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値はMT5の値（約2秒ごと）":"今の値は1分ごとの更新（数秒ごとの中継につながっていません）";
   document.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
   document.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
   const sv=document.querySelector("svg[data-y0]");if(!sv)return;const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
@@ -15,7 +15,9 @@ function liveApply(){const px=document.getElementById("px");if(!px)return;const 
   if(nl){nl.setAttribute("y1",Y(p));nl.setAttribute("y2",Y(p));}if(nt){nt.setAttribute("y",Y(p)+4);nt.textContent="今 "+F(p,2);}
   if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
     fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
-function liveStart(){liveApply();}
+async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick;if(!u){liveP=0;liveApply();return;}
+  try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const j=await(await fetch(u+"/tick?"+Date.now(),{cache:"no-store",signal:c.signal})).json();liveP=(j.bid>0&&j.age<20)?j.bid:0;}catch(e){liveP=0;}liveApply();}
+let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
 const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
 let ts=0;
