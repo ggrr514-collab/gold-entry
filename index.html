@@ -9,7 +9,12 @@ function liveApply(){const px=document.getElementById("px");if(!px)return;const 
   const ok=liveP>0&&Math.abs(liveP-bid)<15,p=ok?liveP:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
   px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値は約10秒ごとに更新（別の配信元。MT5の値は "+F(bid,2)+"）":"今の値はMT5の値（1分ごと）";
   document.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
-  document.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});}
+  document.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
+  const sv=document.querySelector("svg[data-y0]");if(!sv)return;const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
+  const Y=v=>T+(y1-Math.min(y1,Math.max(y0,v)))/(y1-y0)*H,nl=sv.querySelector("#nowl"),nt=sv.querySelector("#nowt"),fb=sv.querySelector("#fb"),fw=sv.querySelector("#fw");
+  if(nl){nl.setAttribute("y1",Y(p));nl.setAttribute("y2",Y(p));}if(nt){nt.setAttribute("y",Y(p)+4);nt.textContent="今 "+F(p,2);}
+  if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
+    fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
 async function livePoll(){if(document.hidden)return;try{const r=await fetch("https://api.gold-api.com/price/XAU",{cache:"no-store"});const j=await r.json();
   liveP=(Date.now()-Date.parse(j.updatedAt)<120000)?+j.price:0;}catch(e){liveP=0;}liveApply();}
 function liveStart(){livePoll();setInterval(livePoll,10000);}
