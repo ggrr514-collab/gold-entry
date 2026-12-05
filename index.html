@@ -8,7 +8,7 @@
 <input id="keyin" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx" style="font:18px monospace;padding:8px;width:210px;border-radius:8px;border:1px solid #8888">
 <button id="keygo" style="font-size:16px;padding:8px 16px;border-radius:8px;border:1px solid #8888;margin-left:6px">開く</button></div></div>
 <script>
-let liveP={};
+let liveP={},liveA={};
 const R=()=>document.querySelector("section.inst.on")||document.body;
 function instApply(){let w=null;try{w=localStorage.getItem("inst");}catch(e){}const ss=[...document.querySelectorAll("section.inst")];if(!ss.length)return;
   if(!ss.some(s=>s.dataset.inst===w))w=ss[0].dataset.inst;ss.forEach(s=>s.classList.toggle("on",s.dataset.inst===w));document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===w));}
@@ -23,6 +23,9 @@ function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#p
   px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値はMT5の値（約2秒ごと）":"今の値は1分ごとの更新（数秒ごとの中継につながっていません）";
   r.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
   r.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
+  if(ok){const la=liveA[(r.dataset&&r.dataset.tk)||""]||p,PL=(e,v)=>{const s=e.querySelector("span"),y=e.querySelector(".y");if(s)s.textContent=(v>=0?"+":"-")+F(Math.abs(v),2)+" "+e.dataset.cur;
+    if(y&&+e.dataset.yr){const w=Math.round(v/100*+e.dataset.yr);y.textContent="約"+(w>=0?"+":"-")+Math.abs(w).toLocaleString("en-US")+"円";}e.classList.toggle("pos",v>0);e.classList.toggle("neg",v<=0);};
+    r.querySelectorAll(".card").forEach(c=>{let sum=0,n=0;c.querySelectorAll("[data-plv]").forEach(e=>{const v=(e.dataset.buy==="1"?p-(+e.dataset.px):(+e.dataset.px)-la)*(+e.dataset.k);PL(e,v);sum+=v;n++;});const t=c.querySelector("[data-plt]");if(t&&n)PL(t,sum);});}
   const bn=r.querySelector("#barnow");if(bn){const b=bn.parentNode,lo=+b.dataset.lo,hi=+b.dataset.hi;bn.style.left=Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100))+"%";}
   const sv=r.querySelector("svg[data-y0]");if(!sv)return;
   const mg=r.querySelector("#mksrc #mkg");if(mg){const old=sv.querySelector("#mkg");if(old)old.remove();sv.insertBefore(mg,sv.querySelector("#nowl"));}const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
@@ -31,10 +34,10 @@ function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#p
   if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
     fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
 async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick,r=R(),k=(r.dataset&&r.dataset.tk)||"";if(!u){liveP[k]=0;liveApply();return;}
-  try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const j=await(await fetch(u+"/tick?s="+k+"&t="+Date.now(),{cache:"no-store",signal:c.signal})).json();liveP[k]=(j.bid>0&&j.age<20)?j.bid:0;}catch(e){liveP[k]=0;}liveApply();}
+  try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const j=await(await fetch(u+"/tick?s="+k+"&t="+Date.now(),{cache:"no-store",signal:c.signal})).json();liveP[k]=(j.bid>0&&j.age<20)?j.bid:0;liveA[k]=j.ask>0?j.ask:0;}catch(e){liveP[k]=0;}liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=6;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=7;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
