@@ -8,26 +8,33 @@
 <input id="keyin" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx" style="font:18px monospace;padding:8px;width:210px;border-radius:8px;border:1px solid #8888">
 <button id="keygo" style="font-size:16px;padding:8px 16px;border-radius:8px;border:1px solid #8888;margin-left:6px">開く</button></div></div>
 <script>
-let liveP=0;
-addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.id){try{sessionStorage.setItem("d:"+d.id,d.open?"1":"0");}catch(x){}}},true);
-function detRestore(){document.querySelectorAll("details[id]").forEach(d=>{try{const v=sessionStorage.getItem("d:"+d.id);if(v!==null&&d.open!==(v==="1"))d.open=v==="1";}catch(x){}});}
-function liveApply(){detRestore();const px=document.getElementById("px");if(!px)return;const bid=+px.dataset.bid,lv=document.getElementById("lv");
-  const ok=liveP>0&&Math.abs(liveP-bid)<15,p=ok?liveP:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+let liveP={};
+const R=()=>document.querySelector("section.inst.on")||document.body;
+function instApply(){let w=null;try{w=localStorage.getItem("inst");}catch(e){}const ss=[...document.querySelectorAll("section.inst")];if(!ss.length)return;
+  if(!ss.some(s=>s.dataset.inst===w))w=ss[0].dataset.inst;ss.forEach(s=>s.classList.toggle("on",s.dataset.inst===w));document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===w));}
+addEventListener("click",e=>{const el=e.target.closest?e.target:e.target.parentNode;if(!el||!el.closest)return;const b=el.closest("[data-tab]");
+  if(b){try{localStorage.setItem("inst",b.dataset.tab);}catch(x){}liveApply();R().querySelectorAll(".sc").forEach(x=>x.scrollLeft=x.scrollWidth);if(typeof late==="function")late();livePoll();return;}
+  const g=el.closest("[data-go]");if(g){e.preventDefault();const t=R().querySelector("#"+g.dataset.go);if(t)t.scrollIntoView({behavior:"smooth"});}});
+const dkey=d=>{const s=d.closest("section.inst");return "d:"+(s?s.dataset.inst:"")+":"+d.id;};
+addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.id){try{sessionStorage.setItem(dkey(d),d.open?"1":"0");}catch(x){}}},true);
+function detRestore(){document.querySelectorAll("details[id]").forEach(d=>{try{const v=sessionStorage.getItem(dkey(d));if(v!==null&&d.open!==(v==="1"))d.open=v==="1";}catch(x){}});}
+function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#px");if(!px)return;const bid=+px.dataset.bid,lv=r.querySelector("#lv"),lp=liveP[(r.dataset&&r.dataset.tk)||""]||0;
+  const ok=lp>0&&Math.abs(lp-bid)<bid*0.01,p=ok?lp:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
   px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値はMT5の値（約2秒ごと）":"今の値は1分ごとの更新（数秒ごとの中継につながっていません）";
-  document.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
-  document.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
-  const bn=document.getElementById("barnow");if(bn){const b=bn.parentNode,lo=+b.dataset.lo,hi=+b.dataset.hi;bn.style.left=Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100))+"%";}
-  const sv=document.querySelector("svg[data-y0]");if(!sv)return;
-  const mg=document.querySelector("#mksrc #mkg");if(mg){const old=sv.querySelector("#mkg");if(old)old.remove();sv.insertBefore(mg,sv.querySelector("#nowl"));}const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
+  r.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
+  r.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
+  const bn=r.querySelector("#barnow");if(bn){const b=bn.parentNode,lo=+b.dataset.lo,hi=+b.dataset.hi;bn.style.left=Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100))+"%";}
+  const sv=r.querySelector("svg[data-y0]");if(!sv)return;
+  const mg=r.querySelector("#mksrc #mkg");if(mg){const old=sv.querySelector("#mkg");if(old)old.remove();sv.insertBefore(mg,sv.querySelector("#nowl"));}const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
   const Y=v=>T+(y1-Math.min(y1,Math.max(y0,v)))/(y1-y0)*H,nl=sv.querySelector("#nowl"),nt=sv.querySelector("#nowt"),fb=sv.querySelector("#fb"),fw=sv.querySelector("#fw");
   if(nl){nl.setAttribute("y1",Y(p));nl.setAttribute("y2",Y(p));}if(nt){nt.setAttribute("y",Y(p)+4);nt.textContent="今 "+F(p,2);}
   if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
     fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
-async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick;if(!u){liveP=0;liveApply();return;}
-  try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const j=await(await fetch(u+"/tick?"+Date.now(),{cache:"no-store",signal:c.signal})).json();liveP=(j.bid>0&&j.age<20)?j.bid:0;}catch(e){liveP=0;}liveApply();}
+async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick,r=R(),k=(r.dataset&&r.dataset.tk)||"";if(!u){liveP[k]=0;liveApply();return;}
+  try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const j=await(await fetch(u+"/tick?s="+k+"&t="+Date.now(),{cache:"no-store",signal:c.signal})).json();liveP[k]=(j.bid>0&&j.age<20)?j.bid:0;}catch(e){liveP[k]=0;}liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=5;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=6;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
@@ -35,14 +42,15 @@ async function keygo(){const c=document.getElementById("keyin").value.toLowerCas
     const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:E.encode("gold-entry-v1"),iterations:300000,hash:"SHA-256"},b,256));
     const hex=[...bits].map(x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("gk",hex);}catch(e){}gk=hex;await priv();}catch(e){msg.textContent="この端末では開けませんでした（"+e+"）";}}
 let gk=null;document.getElementById("keygo").onclick=keygo;document.getElementById("keyin").onkeydown=e=>{if(e.key==="Enter")keygo();};
-async function priv(){const a=document.getElementById("app"),en=a.querySelector("#enc"),pv=a.querySelector("#priv");if(!en||!pv)return;
+async function priv(){const a=document.getElementById("app"),ens=[...a.querySelectorAll("#enc")],kb=document.getElementById("keybox"),km=document.getElementById("keymsg");if(!ens.length)return;
   const k=gkey();
-  const kb=document.getElementById("keybox"),km=document.getElementById("keymsg");
-  if(!k){pv.innerHTML="";kb.style.display="block";return;}
+  if(!k){a.querySelectorAll("#priv").forEach(p=>p.innerHTML="");kb.style.display="block";return;}
   try{const hx=s=>Uint8Array.from(s.match(/../g).map(x=>parseInt(x,16)));const key=await crypto.subtle.importKey("raw",hx(k),"AES-CBC",false,["decrypt"]);
-    const ct=Uint8Array.from(atob(en.textContent.trim()),c=>c.charCodeAt(0));const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:hx(en.dataset.iv)},key,ct));
-    if(!t.startsWith("<!--ok-->"))throw 0;pv.innerHTML=t;kb.style.display="none";liveApply();}
-  catch(e){pv.innerHTML="";kb.style.display="block";km.textContent="合言葉が合いません。もう一度入れてください。";try{localStorage.removeItem("gk");}catch(e){}gk=null;}}
+    for(const en of ens){const pv=en.parentNode.querySelector("#priv");
+      const ct=Uint8Array.from(atob(en.textContent.trim()),c=>c.charCodeAt(0));const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:hx(en.dataset.iv)},key,ct));
+      if(!t.startsWith("<!--ok-->"))throw 0;if(pv)pv.innerHTML=t;}
+    kb.style.display="none";liveApply();}
+  catch(e){a.querySelectorAll("#priv").forEach(p=>p.innerHTML="");kb.style.display="block";km.textContent="合言葉が合いません。もう一度入れてください。";try{localStorage.removeItem("gk");}catch(e){}gk=null;}}
 const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
 const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
 let ts=0;
@@ -55,11 +63,11 @@ async function load(){
     const d=new DOMParser().parseFromString(await get(),"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
     if(+m.dataset.v>WV&&!/[?&]r=/.test(location.search)){location.replace(location.pathname+"?r="+Date.now()+location.hash);return;}
     const t=+m.dataset.ts;if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
-      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";a.querySelectorAll(".sc").forEach(e=>e.scrollLeft=e.scrollWidth);liveApply();priv();}
+      const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";liveApply();a.querySelectorAll("section.inst.on .sc").forEach(e=>e.scrollLeft=e.scrollWidth);priv();}
   }catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
   late();
 }
-function late(){const el=document.getElementById("late");if(!ts)return;const mm=document.querySelector("main[data-closed]");if(mm&&mm.dataset.closed==="1"){el.style.display="none";return;}const min=Math.floor((Date.now()/1000-ts)/60);
+function late(){const el=document.getElementById("late");if(!ts)return;const c=R().dataset||{};if(c.closed==="1"){el.style.display="none";return;}const min=Math.floor((Date.now()/1000-(+c.ts||ts))/60);
   el.style.display=min>=5?"block":"none";el.textContent="データが "+min+" 分前のままです（Macか MT5 が止まっている可能性）";}
 load();setInterval(load,60000);liveStart();setInterval(late,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
