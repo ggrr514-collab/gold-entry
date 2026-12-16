@@ -27,10 +27,11 @@ function s3Apply(r,p,la,ok,F){let tot=0,nt=0;const A=(e,o)=>{if(e)for(const k in
       const y=q(".s3y");if(y&&ok&&k>0){const v=(buy?p-px:px-la)*k;y.textContent=N(v);y.style.fill=v>0?"var(--ok)":"#d14b3d";tot+=v;nt++;}});
     const xl=+D.xl,xr=+D.xr;A(sv.querySelector(".s3now"),{d:`M${xl},${oy-zn+2} H${xr} l${sx+6},${-(sy+4)} H${xl+sx+6} z`});A(sv.querySelector(".s3nowe"),{d:`M${xl},${oy-zn+2} H${xr}`});
     const t=sv.querySelector("text.s3ln"),l=sv.querySelector("path.s3ln");if(t)t.textContent="今 "+F(p,2);if(l)A(l,{d:`M${xr+sx},${oy-zn-3} L${+D.lx-3},${l.dataset.yy}`});});
-  const e=r.querySelector("[data-s3tot]");if(e&&nt){e.textContent="含み損益 "+N(tot)+"円";e.classList.toggle("pos",tot>0);e.classList.toggle("neg",tot<=0);}}
+  const e=r.querySelector("[data-s3tot]");if(e&&nt){e.textContent="含み損益 "+N(tot)+"円";e.classList.toggle("pos",tot>0);e.classList.toggle("neg",tot<=0);}
+  const ty=document.querySelector('.tabs [data-tab="'+((r.dataset&&r.dataset.inst)||"")+'"] .tyen');if(ty&&nt){ty.textContent=N(tot)+"円";ty.style.color=tot>0?"var(--ok)":"#d14b3d";}}
 function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#px");if(!px){if(r.dataset&&r.dataset.inst==="pl")plApply(r);return;}const bid=+px.dataset.bid,lv=r.querySelector("#lv"),lp=liveP[(r.dataset&&r.dataset.tk)||""]||0;
   const ok=lp>0&&Math.abs(lp-bid)<bid*0.01,p=ok?lp:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
-  px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値はMT5の値（数秒ごと）":"今の値は1分ごとの更新（数秒ごとの中継につながっていません）";
+  px.textContent=F(p,2);if(lv){lv.textContent=ok?"● MT5の値・数秒ごと":"1分ごとの更新（中継なし）";lv.classList.toggle("ok",ok);lv.classList.toggle("ng",!ok);}
   r.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
   r.querySelectorAll("[data-lv]").forEach(e=>{const v=+e.dataset.lv,n=+e.dataset.f;e.textContent=e.dataset.d?F(Math.abs(p-v),n)+" ドル"+(v>p?"上":"下"):F(Math.abs(p-v),n)+"ドル";});
   if(ok){const la=liveA[(r.dataset&&r.dataset.tk)||""]||p,PL=(e,v)=>{const s=e.querySelector("span"),y=e.querySelector(".y");if(s)s.textContent=(v>=0?"+":"-")+F(Math.abs(v),2)+" "+e.dataset.cur;
@@ -58,7 +59,7 @@ async function livePoll(){if(document.hidden)return;const m=document.querySelect
   liveN--;if(!all&&Date.now()-(liveT[k]||0)>30000)liveP[k]=0;liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=11;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=12;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
