@@ -18,7 +18,7 @@ addEventListener("click",e=>{const el=e.target.closest?e.target:e.target.parentN
 const dkey=d=>{const s=d.closest("section.inst");return "d:"+(s?s.dataset.inst:"")+":"+d.id;};
 addEventListener("toggle",e=>{const d=e.target;if(d.tagName==="DETAILS"&&d.id){try{sessionStorage.setItem(dkey(d),d.open?"1":"0");}catch(x){}}},true);
 function detRestore(){document.querySelectorAll("details[id]").forEach(d=>{try{const v=sessionStorage.getItem(dkey(d));if(v!==null&&d.open!==(v==="1"))d.open=v==="1";}catch(x){}});}
-function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#px");if(!px)return;const bid=+px.dataset.bid,lv=r.querySelector("#lv"),lp=liveP[(r.dataset&&r.dataset.tk)||""]||0;
+function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#px");if(!px){if(r.dataset&&r.dataset.inst==="pl")plApply(r);return;}const bid=+px.dataset.bid,lv=r.querySelector("#lv"),lp=liveP[(r.dataset&&r.dataset.tk)||""]||0;
   const ok=lp>0&&Math.abs(lp-bid)<bid*0.01,p=ok?lp:bid,F=(x,n)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
   px.textContent=F(p,2);if(lv)lv.textContent=ok?"● 今の値はMT5の値（数秒ごと）":"今の値は1分ごとの更新（数秒ごとの中継につながっていません）";
   r.querySelectorAll("[data-now]").forEach(e=>e.textContent=F(p,2));
@@ -34,14 +34,20 @@ function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#p
   if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
     fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
 let liveT={},liveS={},liveN=0;
-async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick,r=R(),k=(r.dataset&&r.dataset.tk)||"";if(!u){liveP[k]=0;liveApply();return;}
+function plApply(r){let fe=0,fm=0,ok=true;const ps=r.querySelectorAll("[data-fp]");if(!ps.length)return;
+  ps.forEach(e=>{const s=e.dataset.s,b=liveP[s]||0,a=liveA[s]||b;if(!(b>0)||Date.now()-(liveT[s]||0)>30000){ok=false;return;}const v=(e.dataset.buy==="1"?b-(+e.dataset.px):(+e.dataset.px)-a)*(+e.dataset.k);if(e.dataset.ea==="1")fe+=v;else fm+=v;});
+  if(!ok)return;const S=v=>(v>=0?"+":"-")+Math.abs(Math.round(v)).toLocaleString("en-US");let tot=0;
+  r.querySelectorAll("[data-flt]").forEach(e=>{const w=e.dataset.flt,v=(+e.dataset.base)+(w==="ea"?fe:w==="man"?fm:fe+fm);if(w==="tot")tot=v;e.textContent=S(v)+"円";e.classList.toggle("pos",v>0);e.classList.toggle("neg",v<0);});
+  r.querySelectorAll("[data-flp]").forEach(e=>{const p=+e.dataset.put;if(p>0)e.textContent=(tot>=0?"+":"-")+Math.abs(tot/p*100).toFixed(1)+"%";});
+  const lv=r.querySelector("[data-fll]");if(lv)lv.textContent="● 持っている分は今の値で計算（数秒ごと）";}
+async function livePoll(){if(document.hidden)return;const m=document.querySelector("main[data-tick]"),u=m&&m.dataset.tick,r=R(),all=!!(r.dataset&&r.dataset.inst==="pl"),k=all?"all":(r.dataset&&r.dataset.tk)||"";if(!u){liveP[k]=0;liveApply();return;}
   if(liveN>=4)return;liveN++;const t0=Date.now();
   try{const c=new AbortController();setTimeout(()=>c.abort(),11000);const j=await(await fetch(u+"/tick?s="+k+"&t="+t0,{cache:"no-store",signal:c.signal})).json();
-    if(t0>(liveS[k]||0)){liveS[k]=t0;if(j.bid>0&&j.age<20){liveP[k]=j.bid;liveT[k]=Date.now();}else liveP[k]=0;liveA[k]=j.ask>0?j.ask:0;}}catch(e){}
-  liveN--;if(Date.now()-(liveT[k]||0)>30000)liveP[k]=0;liveApply();}
+    if(t0>(liveS[k]||0)){liveS[k]=t0;const set=(q,x)=>{if(x&&x.bid>0&&x.age<20){liveP[q]=x.bid;liveT[q]=Date.now();}else liveP[q]=0;liveA[q]=x&&x.ask>0?x.ask:0;};if(all){for(const q in j)set(q,j[q]);}else set(k,j);}}catch(e){}
+  liveN--;if(!all&&Date.now()-(liveT[k]||0)>30000)liveP[k]=0;liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=8;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=9;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
