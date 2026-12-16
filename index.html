@@ -27,12 +27,12 @@ function liveApply(){instApply();detRestore();const r=R(),px=r.querySelector("#p
     if(y&&+e.dataset.yr){const w=Math.round(v/100*+e.dataset.yr);y.textContent="約"+(w>=0?"+":"-")+Math.abs(w).toLocaleString("en-US")+"円";}e.classList.toggle("pos",v>0);e.classList.toggle("neg",v<=0);};
     r.querySelectorAll(".card").forEach(c=>{let sum=0,n=0;c.querySelectorAll("[data-plv]").forEach(e=>{const v=(e.dataset.buy==="1"?p-(+e.dataset.px):(+e.dataset.px)-la)*(+e.dataset.k);PL(e,v);sum+=v;n++;});const t=c.querySelector("[data-plt]");if(t&&n)PL(t,sum);});}
   const bn=r.querySelector("#barnow");if(bn){const b=bn.parentNode,lo=+b.dataset.lo,hi=+b.dataset.hi;bn.style.left=Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100))+"%";}
-  const sv=r.querySelector("svg[data-y0]");if(!sv)return;
-  const mg=r.querySelector("#mksrc #mkg");if(mg){const old=sv.querySelector("#mkg");if(old)old.remove();sv.insertBefore(mg,sv.querySelector("#nowl"));}const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
+  r.querySelectorAll("svg[data-y0]").forEach(sv=>{
+  const mg=r.querySelector("#"+(sv.dataset.mk||"mksrc")+" #mkg");if(mg){const old=sv.querySelector("#mkg");if(old)old.remove();sv.insertBefore(mg,sv.querySelector("#nowl"));}const y0=+sv.dataset.y0,y1=+sv.dataset.y1,T=+sv.dataset.pt,H=+sv.dataset.hh;
   const Y=v=>T+(y1-Math.min(y1,Math.max(y0,v)))/(y1-y0)*H,nl=sv.querySelector("#nowl"),nt=sv.querySelector("#nowt"),fb=sv.querySelector("#fb"),fw=sv.querySelector("#fw");
   if(nl){nl.setAttribute("y1",Y(p));nl.setAttribute("y2",Y(p));}if(nt){nt.setAttribute("y",Y(p)+4);nt.textContent="今 "+F(p,2);}
   if(fb&&fw){const o=+fb.dataset.o,u=p>=o;fb.setAttribute("y",Math.min(Y(o),Y(p)));fb.setAttribute("height",Math.max(Math.abs(Y(o)-Y(p)),1));fb.setAttribute("class",(u?"u":"d")+" f");
-    fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}}
+    fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}});}
 let liveT={},liveS={},liveN=0;
 function plApply(r){let fe=0,fm=0,ok=true;const ps=r.querySelectorAll("[data-fp]");if(!ps.length)return;
   ps.forEach(e=>{const s=e.dataset.s,b=liveP[s]||0,a=liveA[s]||b;if(!(b>0)||Date.now()-(liveT[s]||0)>30000){ok=false;return;}const v=(e.dataset.buy==="1"?b-(+e.dataset.px):(+e.dataset.px)-a)*(+e.dataset.k);if(e.dataset.ea==="1")fe+=v;else fm+=v;});
@@ -47,7 +47,7 @@ async function livePoll(){if(document.hidden)return;const m=document.querySelect
   liveN--;if(!all&&Date.now()-(liveT[k]||0)>30000)liveP[k]=0;liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=9;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=10;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
