@@ -67,7 +67,7 @@ async function livePoll(){if(document.hidden)return;const m=document.querySelect
   liveN--;if(Date.now()-(liveT[k]||0)>30000)liveP[k]=0;liveApply();}
 let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
-const WV=13;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
+const WV=14;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
 addEventListener("hashchange",()=>priv());
 async function keygo(){const c=document.getElementById("keyin").value.toLowerCase().replace(/[^a-z0-9]/g,""),msg=document.getElementById("keymsg");if(!c)return;msg.textContent="確かめています…";
@@ -76,14 +76,17 @@ async function keygo(){const c=document.getElementById("keyin").value.toLowerCas
     const hex=[...bits].map(x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("gk",hex);}catch(e){}gk=hex;await priv();}catch(e){msg.textContent="この端末では開けませんでした（"+e+"）";}}
 let gk=null;document.getElementById("keygo").onclick=keygo;document.getElementById("keyin").onkeydown=e=>{if(e.key==="Enter")keygo();};
 async function priv(){const a=document.getElementById("app"),ens=[...a.querySelectorAll("#enc")],kb=document.getElementById("keybox"),km=document.getElementById("keymsg");if(!ens.length)return;
-  const k=gkey();
+  const k=gkey();let nz=0;
   if(!k){a.querySelectorAll("#priv").forEach(p=>p.innerHTML="");kb.style.display="block";return;}
   try{const hx=s=>Uint8Array.from(s.match(/../g).map(x=>parseInt(x,16)));const key=await crypto.subtle.importKey("raw",hx(k),"AES-CBC",false,["decrypt"]);
     for(const en of ens){const pv=en.parentNode.querySelector("#priv");
-      const ct=Uint8Array.from(atob(en.textContent.trim()),c=>c.charCodeAt(0));const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:hx(en.dataset.iv)},key,ct));
+      const ct=Uint8Array.from(atob(en.textContent.trim()),c=>c.charCodeAt(0));let pt=await crypto.subtle.decrypt({name:"AES-CBC",iv:hx(en.dataset.iv)},key,ct);
+      if(en.dataset.z){if(!window.DecompressionStream){nz=1;throw 1;}pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();}
+      const t=new TextDecoder().decode(pt);
       if(!t.startsWith("<!--ok-->"))throw 0;if(pv)pv.innerHTML=t;}
     kb.style.display="none";liveApply();}
-  catch(e){a.querySelectorAll("#priv").forEach(p=>p.innerHTML="");kb.style.display="block";km.textContent="合言葉が合いません。もう一度入れてください。";try{localStorage.removeItem("gk");}catch(e){}gk=null;}}
+  catch(e){if(nz){a.querySelectorAll("#priv").forEach(p=>p.innerHTML='<div class="card"><p class="mut">このブラウザは古いため、履歴と損益を表示できません。iOS・ブラウザを更新してください。</p></div>');return;}
+    a.querySelectorAll("#priv").forEach(p=>p.innerHTML="");kb.style.display="block";km.textContent="合言葉が合いません。もう一度入れてください。";try{localStorage.removeItem("gk");}catch(e){}gk=null;}}
 const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
 const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
 let ts=0;
@@ -91,15 +94,18 @@ async function get(){
   try{const r=await fetch(API,{headers:{Accept:"application/vnd.github.raw+json"}});if(r.ok)return await r.text();}catch(e){}
   const r=await fetch(RAW+"?t="+Math.floor(Date.now()/60000));if(!r.ok)throw new Error(r.status);return await r.text();
 }
-async function load(){
-  try{
-    const d=new DOMParser().parseFromString(await get(),"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
+function show(x,keep){
+    const d=new DOMParser().parseFromString(x,"text/html"),m=d.querySelector("main");if(!m)throw new Error("empty");
     if(+m.dataset.v>WV&&!/[?&]r=/.test(location.search)){location.replace(location.pathname+"?r="+Date.now()+location.hash);return;}
-    const t=+m.dataset.ts;if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
+    const t=+m.dataset.ts;if(keep&&t>=ts){try{localStorage.setItem("pg",x);}catch(e){}}
+    if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
       const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";liveApply();a.querySelectorAll("section.inst.on .sc").forEach(e=>e.scrollLeft=e.scrollWidth);priv();}
-  }catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
+}
+async function load(){
+  try{show(await get(),1);}catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
   late();
 }
+try{const x=localStorage.getItem("pg");if(x){show(x,0);late();}}catch(e){}
 function late(){const el=document.getElementById("late");if(!ts)return;const c=R().dataset||{};if(c.closed==="1"){el.style.display="none";return;}const min=Math.floor((Date.now()/1000-(+c.ts||ts))/60);
   el.style.display=min>=5?"block":"none";el.textContent="データが "+min+" 分前のままです（Macか MT5 が止まっている可能性）";}
 load();setInterval(load,60000);liveStart();setInterval(late,15000);
