@@ -67,7 +67,7 @@ async function livePoll(){if(document.hidden)return;const m=document.querySelect
   try{const c=new AbortController();setTimeout(()=>c.abort(),11000);const j=await(await fetch(u+"/tick?s=all&t="+t0,{cache:"no-store",signal:c.signal})).json();
     if(t0>(liveS.all||0)){liveS.all=t0;const set=(q,x)=>{if(x&&x.bid>0&&x.age<20){liveP[q]=x.bid;liveT[q]=Date.now();}else liveP[q]=0;liveA[q]=x&&x.ask>0?x.ask:0;};if(all){for(const q in j)set(q,j[q]);}else set(k,j);}}catch(e){}
   liveN--;for(const q in liveP)if(Date.now()-(liveT[q]||0)>30000)liveP[q]=0;liveApply();}
-let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,2000);}}
+let liveOn=0;function liveStart(){liveApply();if(!liveOn){liveOn=1;livePoll();setInterval(livePoll,1000);}}
 // 取引の履歴（金額入り）は暗号化して置いてある。鍵つきのリンク（#k=…）で一度開いた端末だけが読める
 const WV=15;   // この表示用ページの版。page.html の data-v より古ければ読み直す（スマホに古い版が残るのを防ぐ）
 function gkey(){const m=location.hash.match(/k=([0-9a-f]{64})/);if(m){try{localStorage.setItem("gk",m[1]);}catch(e){}return m[1];}try{return localStorage.getItem("gk")||gk;}catch(e){return gk;}}
@@ -92,8 +92,8 @@ async function priv(){const a=document.getElementById("app"),ens=[...a.querySele
 const API="https://api.github.com/repos/ggrr514-collab/gold-entry/contents/page.html?ref=live";
 const RAW="https://raw.githubusercontent.com/ggrr514-collab/gold-entry/live/page.html";
 let ts=0;
-async function get(){
-  try{const r=await fetch(API,{headers:{Accept:"application/vnd.github.raw+json"}});if(r.ok)return await r.text();}catch(e){}
+async function get(fast){
+  try{const r=await fetch(API,{headers:{Accept:"application/vnd.github.raw+json"},cache:fast?"no-store":"default"});if(r.ok)return await r.text();}catch(e){}
   const r=await fetch(RAW+"?t="+Math.floor(Date.now()/60000));if(!r.ok)throw new Error(r.status);return await r.text();
 }
 function show(x,keep){
@@ -103,13 +103,18 @@ function show(x,keep){
     if(t>=ts){ts=t;document.getElementById("st").textContent=d.querySelector("style").textContent;
       const a=document.getElementById("app");a.innerHTML="";a.appendChild(document.importNode(m,true));document.getElementById("msg").style.display="none";liveApply();a.querySelectorAll("section.inst.on .sc").forEach(e=>e.scrollLeft=e.scrollWidth);priv();}
 }
-async function load(){
-  try{show(await get(),1);}catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
+let loadT=0;
+async function load(fast){
+  loadT=Date.now();
+  try{show(await get(fast),1);}catch(e){document.getElementById("msg").textContent=ts?"":"読み込めませんでした。少し待ってください。";}
   late();
 }
 try{const x=localStorage.getItem("pg");if(x){show(x,0);late();}}catch(e){}
 function late(){const el=document.getElementById("late");if(!ts)return;const cs=RS().map(s=>s.dataset).filter(d=>d.closed!=="1"&&+d.ts);if(!cs.length){el.style.display="none";return;}const min=Math.floor((Date.now()/1000-Math.min(...cs.map(d=>+d.ts)))/60);
   el.style.display=min>=5?"block":"none";el.textContent="データが "+min+" 分前のままです（Macか MT5 が止まっている可能性）";}
-load();setInterval(load,60000);liveStart();setInterval(late,15000);
+load();setInterval(()=>load(),60000);liveStart();
+let badT=0;setInterval(()=>{if(document.hidden)return;const m=document.querySelector("main[data-tick]");const open=RS().some(s=>s.dataset.closed!=="1");const ok=Object.keys(liveT).some(q=>Date.now()-liveT[q]<8000);
+  if(ok||!open||!m){badT=0;return;}if(!badT)badT=Date.now();if(Date.now()-badT<180000&&Date.now()-loadT>10000)load(1);},2000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){badT=0;if(Date.now()-loadT>5000)load(1);livePoll();}});setInterval(late,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
 </script></body></html>
