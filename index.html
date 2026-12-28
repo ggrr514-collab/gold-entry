@@ -57,18 +57,18 @@ function liveOne(r){const px=r.querySelector("#px");if(!px){if(r.dataset&&r.data
     fw.setAttribute("y1",Y(Math.max(+fw.dataset.h,p)));fw.setAttribute("y2",Y(Math.min(+fw.dataset.l,p)));fw.setAttribute("class",u?"uw":"dw");}});}
 let liveT={},liveS={},liveN=0;
 // Macの中継が止まっている間は、取引所（Coinbase）の値に「MT5との差」を足して表示する。差は中継が生きている間に覚える。2026-12-28
-let mt5T={},liveSrc={},exP={},exT={},exOff={},exSp={},exW=null,exSave=0;const EXQ={btc:"BTC-USD",eth:"ETH-USD"};
+const EXT0=Date.now();let mt5T={},liveSrc={},exP={},exT={},exOff={},exSp={},exW=null,exSave=0;const EXQ={btc:"BTC-USD",eth:"ETH-USD"};
 try{const o=JSON.parse(localStorage.getItem("exoff")||"{}");exOff=o.off||{};exSp=o.sp||{};}catch(e){}
 function exCal(q,x){if(!EXQ[q]||!(Date.now()-(exT[q]||0)<5000))return;const d=x.bid-exP[q];if(Math.abs(d)>x.bid*0.02)return;exOff[q]=exOff[q]==null?d:exOff[q]*0.9+d*0.1;if(x.ask>x.bid)exSp[q]=x.ask-x.bid;
   if(Date.now()-exSave>30000){exSave=Date.now();try{localStorage.setItem("exoff",JSON.stringify({off:exOff,sp:exSp}));}catch(e){}}}
-function exFill(){for(const q in EXQ){if(Date.now()-(mt5T[q]||0)>6000&&Date.now()-(exT[q]||0)<15000&&exP[q]>0){liveP[q]=exP[q]+(exOff[q]||0);liveA[q]=liveP[q]+(exSp[q]||0);liveT[q]=Date.now();liveSrc[q]="ex";}else if(liveSrc[q]==="ex"&&Date.now()-(mt5T[q]||0)>6000){liveSrc[q]="";liveP[q]=0;}}}
+function exFill(){for(const q in EXQ){if(Date.now()-(mt5T[q]||EXT0)>6000&&Date.now()-(exT[q]||0)<15000&&exP[q]>0){liveP[q]=exP[q]+(exOff[q]||0);liveA[q]=liveP[q]+(exSp[q]||0);liveT[q]=Date.now();liveSrc[q]="ex";}else if(liveSrc[q]==="ex"&&Date.now()-(mt5T[q]||EXT0)>6000){liveSrc[q]="";liveP[q]=0;}}}
 function exStart(){if(exW)return;let w;try{w=new WebSocket("wss://ws-feed.exchange.coinbase.com");}catch(e){return;}exW=w;
   w.onopen=()=>{try{w.send(JSON.stringify({type:"subscribe",product_ids:Object.values(EXQ),channels:["ticker"]}));}catch(e){}};
   w.onmessage=m=>{try{const j=JSON.parse(m.data);if(j.type!=="ticker")return;const q=Object.keys(EXQ).find(k=>EXQ[k]===j.product_id),b=+j.best_bid||+j.price;if(q&&b>0){exP[q]=b;exT[q]=Date.now();}}catch(e){}};
   w.onclose=()=>{if(exW===w)exW=null;};w.onerror=()=>{try{w.close();}catch(e){}if(exW===w)exW=null;};}
 async function exRest(){for(const q in EXQ){if(Date.now()-(exT[q]||0)<6000)continue;try{const c=new AbortController();setTimeout(()=>c.abort(),5000);const j=await(await fetch("https://api.exchange.coinbase.com/products/"+EXQ[q]+"/ticker",{cache:"no-store",signal:c.signal})).json();const b=+j.bid||+j.price;if(b>0){exP[q]=b;exT[q]=Date.now();}}catch(e){}}}
 setInterval(()=>{if(document.hidden){if(exW){try{exW.close();}catch(e){}exW=null;}return;}exStart();exRest();},3000);
-setInterval(()=>{if(!document.hidden&&Object.keys(EXQ).some(q=>Date.now()-(mt5T[q]||0)>6000&&Date.now()-(exT[q]||0)<15000))liveApply();},1000);
+setInterval(()=>{if(!document.hidden&&Object.keys(EXQ).some(q=>Date.now()-(mt5T[q]||EXT0)>6000&&Date.now()-(exT[q]||0)<15000))liveApply();},1000);
 function plApply(r){let fe=0,fm=0,ok=true;const ps=r.querySelectorAll("[data-fp]");if(!ps.length)return;
   ps.forEach(e=>{const s=e.dataset.s,b=liveP[s]||0,a=liveA[s]||b;if(!(b>0)||Date.now()-(liveT[s]||0)>30000){ok=false;return;}const v=(e.dataset.buy==="1"?b-(+e.dataset.px):(+e.dataset.px)-a)*(+e.dataset.k);if(e.dataset.ea==="1")fe+=v;else fm+=v;});
   if(!ok)return;const S=v=>(v>=0?"+":"-")+Math.abs(Math.round(v)).toLocaleString("en-US");let tot=0;
